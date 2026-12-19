@@ -2,7 +2,7 @@
 
 Please also check out the [`wgpu-3dgs-viewer` changelog](https://github.com/LioQing/wgpu-3dgs-viewer/blob/master/CHANGELOG.md) and [`wgpu-3dgs-editor` changelog](https://github.com/LioQing/wgpu-3dgs-editor/blob/master/CHANGELOG.md).
 
-## [Unreleased]
+## [0.9.0](https://crates.io/crates/wgpu-3dgs-core/0.9.0) - 2026-12-20
 
 ### Added
 
@@ -19,6 +19,9 @@ Please also check out the [`wgpu-3dgs-viewer` changelog](https://github.com/LioQ
 
 ### Changed
 
+- ⚡ Upgrade `wgpu` to 31, `glam` to 0.34, `wesl` to 0.6, `itertools` to 0.16, and `structured-zstd` to 0.5. [#51](https://github.com/LioQing/wgpu-3dgs-core/pull/51)
+- 🐛 Fix WebAssembly builds by allowing buffer download futures to stay on the current thread. Native downloads retain their `Send` guarantee. [#51](https://github.com/LioQing/wgpu-3dgs-core/pull/51)
+- 🔓 Mark shader exports `public` so other WESL packages can continue importing them under WESL 0.6. [#51](https://github.com/LioQing/wgpu-3dgs-core/pull/51)
 - 🐛 Fix smallest-three quaternion component order when decoding SPZ v3 and v4 rotations. [#50](https://github.com/LioQing/wgpu-3dgs-core/pull/50)
 - 🔢 Move `GaussianShDegree` to the shared SH degree module, preserving its crate-root re-export and behavior. [#49](https://github.com/LioQing/wgpu-3dgs-core/pull/49)
 - ⚡ Add direct binary PLY record reads for SH degrees 0 to 4, precompute custom property offsets, and reuse ASCII and binary read buffers. [#46](https://github.com/LioQing/wgpu-3dgs-core/pull/47)
@@ -29,6 +32,7 @@ Please also check out the [`wgpu-3dgs-viewer` changelog](https://github.com/LioQ
 
 ### Breaking Changes
 
+- Shader packages now use `StaticPackage`, and `ComputeBundleBuilder::mangler` takes `ManglerKind`. [#51](https://github.com/LioQing/wgpu-3dgs-core/pull/51)
 - Default new SPZ models to version 4, including inferred-degree constructors and source conversions, provide explicit options to use legacy versions. [#50](https://github.com/LioQing/wgpu-3dgs-core/pull/50)
 - Add `Four` variants to the SPZ SH field enums. Exhaustive downstream matches must handle degree 4. [#50](https://github.com/LioQing/wgpu-3dgs-core/pull/50)
 - Change `GaussianToSpzOptions::sh_bits` and `sh_bucket_size` to accept `SpzGaussianShDegree` instead of `u8`. Returns `None` for degree 0 and unchanged results for degrees 1 through 3. [#49](https://github.com/LioQing/wgpu-3dgs-core/pull/49)
@@ -44,7 +48,7 @@ Please also check out the [`wgpu-3dgs-viewer` changelog](https://github.com/LioQ
 - Update `SpzGaussians::read_from` to validate the gzip trailer and rejects extra decompressed SPZ data, `SpzGaussians::write_to` to reject field lengths or variants that disagree with the header instead of writing an invalid file. [#34](https://github.com/LioQing/wgpu-3dgs-core/pull/34)
 - Replace `PlyGaussianPod` with `PlyGaussian`, using `Vec3`, `Quat`, and `Vec<f32>` fields instead of fixed-size arrays, and validate more strictly when reading from PLY. The new type is no longer `Copy`, `Pod`, or `Zeroable`. [#44](https://github.com/LioQing/wgpu-3dgs-core/pull/44)
 - Replace the `PlyHeader::Inria` and `PlyHeader::Custom` variants with a struct containing `header` and `sh_degree`. [#44](https://github.com/LioQing/wgpu-3dgs-core/pull/44)
-- Change `PlyGaussians` from a tuple struct to named `gaussians` and `sh_degree` fields. Replace infallible construction from PLY records with `PlyGaussians::new`, `TryFrom<Vec<PlyGaussian>>`, and `PlyGaussians::try_from_iter`, rejecting unsupported or inconsistent SH counts with `PlyGaussiansFromIterError` for the latter two. Inferred empty collections default to degree 3. [#44](https://github.com/LioQing/wgpu-3dgs-core/pull/44)
+- Change `PlyGaussians` from a tuple struct to named `gaussians` and `sh_degree` fields. `PlyGaussians::new`, `TryFrom<Vec<PlyGaussian>>`, and `PlyGaussians::from_iter` reject unsupported or inconsistent SH counts with `PlyGaussiansFromIterError`. Inferred empty collections default to degree 3. [#44](https://github.com/LioQing/wgpu-3dgs-core/pull/44)
 - Update `PlyBatchWriter::from_iter` to require an explicit `sh_degree` argument before the iterator, and reject records whose SH coefficient counts disagree with the declared degree. [#44](https://github.com/LioQing/wgpu-3dgs-core/pull/44)
 
 ## [0.8.0](https://crates.io/crates/wgpu-3dgs-core/0.8.0) - 2026-08-23

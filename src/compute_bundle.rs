@@ -361,15 +361,14 @@ impl ComputeBundle<()> {
 /// - [`ComputeBundleBuilder::resolver`]
 /// - [`ComputeBundleBuilder::entry_point`]
 /// - [`ComputeBundleBuilder::main_shader`]
-pub struct ComputeBundleBuilder<'a, R: wesl::Resolver = wesl::StandardResolver> {
+pub struct ComputeBundleBuilder<'a, R: wesl::Resolver = wesl::resolver::StandardResolver> {
     pub label: Option<&'a str>,
     pub bind_group_layouts: Vec<&'a wgpu::BindGroupLayoutDescriptor<'a>>,
     pub pipeline_compile_options: wgpu::PipelineCompilationOptions<'a>,
     pub entry_point: Option<&'a str>,
-    pub main_shader: Option<wesl::ModulePath>,
+    pub main_shader: Option<wesl::syntax::ModulePath>,
     pub wesl_compile_options: wesl::CompileOptions,
     pub resolver: Option<R>,
-    pub mangler: Box<dyn wesl::Mangler + Send + Sync + 'static>,
     pub workgroup_size: Option<u32>,
 }
 
@@ -382,9 +381,11 @@ impl ComputeBundleBuilder<'_> {
             pipeline_compile_options: wgpu::PipelineCompilationOptions::default(),
             entry_point: None,
             main_shader: None,
-            wesl_compile_options: wesl::CompileOptions::default(),
+            wesl_compile_options: wesl::CompileOptions {
+                mangler: wesl::ManglerKind::None,
+                ..Default::default()
+            },
             resolver: None,
-            mangler: Box::new(wesl::NoMangler),
             workgroup_size: None,
         }
     }
@@ -437,21 +438,12 @@ impl<'a, R: wesl::Resolver> ComputeBundleBuilder<'a, R> {
     ///
     /// The shader is required to have an overridable variable `workgroup_size` of `u32`, which is
     /// set to the workgroup size of at the entry point of the compute pipeline.
-    pub fn main_shader(self, main: wesl::ModulePath) -> ComputeBundleBuilder<'a, R> {
-        ComputeBundleBuilder {
-            label: self.label,
-            bind_group_layouts: self.bind_group_layouts,
-            pipeline_compile_options: self.pipeline_compile_options,
-            entry_point: self.entry_point,
-            main_shader: Some(main),
-            wesl_compile_options: self.wesl_compile_options,
-            resolver: self.resolver,
-            mangler: self.mangler,
-            workgroup_size: self.workgroup_size,
-        }
+    pub fn main_shader(mut self, main: wesl::syntax::ModulePath) -> Self {
+        self.main_shader = Some(main);
+        self
     }
 
-    /// Set the [`wesl::CompileOptions`].
+    /// Set the [`wesl::CompileOptions`], including the mangler.
     pub fn wesl_compile_options(mut self, options: wesl::CompileOptions) -> Self {
         self.wesl_compile_options = options;
         self
@@ -467,27 +459,14 @@ impl<'a, R: wesl::Resolver> ComputeBundleBuilder<'a, R> {
             main_shader: self.main_shader,
             wesl_compile_options: self.wesl_compile_options,
             resolver: Some(resolver),
-            mangler: self.mangler,
             workgroup_size: self.workgroup_size,
         }
     }
 
-    /// Set the [`wesl::Mangler`].
-    pub fn mangler(
-        self,
-        mangler: impl wesl::Mangler + Send + Sync + 'static,
-    ) -> ComputeBundleBuilder<'a, R> {
-        ComputeBundleBuilder {
-            label: self.label,
-            bind_group_layouts: self.bind_group_layouts,
-            pipeline_compile_options: self.pipeline_compile_options,
-            entry_point: self.entry_point,
-            main_shader: self.main_shader,
-            wesl_compile_options: self.wesl_compile_options,
-            resolver: self.resolver,
-            mangler: Box::new(mangler),
-            workgroup_size: self.workgroup_size,
-        }
+    /// Set the [`wesl::ManglerKind`]. Defaults to [`wesl::ManglerKind::None`].
+    pub fn mangler(mut self, mangler: wesl::ManglerKind) -> Self {
+        self.wesl_compile_options.mangler = mangler;
+        self
     }
 
     /// Set the workgroup size.
@@ -519,14 +498,9 @@ impl<'a, R: wesl::Resolver> ComputeBundleBuilder<'a, R> {
         };
 
         let shader_source = wgpu::ShaderSource::Wgsl(
-            wesl::compile_sourcemap(
-                &main_shader,
-                &resolver,
-                &self.mangler,
-                &self.wesl_compile_options,
-            )?
-            .to_string()
-            .into(),
+            wesl::compile(&main_shader, &self.wesl_compile_options, &resolver)?
+                .to_string()
+                .into(),
         );
 
         ComputeBundle::new(
@@ -564,14 +538,9 @@ impl<'a, R: wesl::Resolver> ComputeBundleBuilder<'a, R> {
         };
 
         let shader_source = wgpu::ShaderSource::Wgsl(
-            wesl::compile_sourcemap(
-                &main_shader,
-                &resolver,
-                &self.mangler,
-                &self.wesl_compile_options,
-            )?
-            .to_string()
-            .into(),
+            wesl::compile(&main_shader, &self.wesl_compile_options, &resolver)?
+                .to_string()
+                .into(),
         );
 
         Ok(ComputeBundle::new_without_bind_groups(

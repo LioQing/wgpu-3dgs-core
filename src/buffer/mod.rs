@@ -12,13 +12,14 @@ use async_trait::async_trait;
 /// A trait to enable any wrapper to act like a [`wgpu::Buffer`].
 ///
 /// This trait provides methods to download the buffer data asynchronously. However, if you want to
-/// override the async methods, you should use the [`async_trait`](https://crates.io/crates/async-trait) crate to implement the trait.
-#[async_trait]
+/// override the async methods, use `#[async_trait]` on native targets and
+/// `#[async_trait(?Send)]` on WebAssembly, where WebGPU handles can be thread-local.
+#[cfg_attr(target_family = "wasm", async_trait(?Send))]
+#[cfg_attr(not(target_family = "wasm"), async_trait)]
 pub trait BufferWrapper: Into<wgpu::Buffer> {
     /// The default usages.
-    const DEFAULT_USAGES: wgpu::BufferUsages = wgpu::BufferUsages::from_bits_retain(
-        wgpu::BufferUsages::UNIFORM.bits() | wgpu::BufferUsages::COPY_DST.bits(),
-    );
+    const DEFAULT_USAGES: wgpu::BufferUsages =
+        wgpu::BufferUsages::UNIFORM.union(wgpu::BufferUsages::COPY_DST);
 
     /// Returns a reference to the buffer data.
     fn buffer(&self) -> &wgpu::Buffer;
@@ -30,7 +31,7 @@ pub trait BufferWrapper: Into<wgpu::Buffer> {
         queue: &wgpu::Queue,
     ) -> Result<Vec<T>, DownloadBufferError>
     where
-        Self: Send,
+        Self: wgpu::WasmNotSend,
     {
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("Buffer Wrapper Download Encoder"),
@@ -135,6 +136,7 @@ pub trait FixedSizeBufferWrapper: BufferWrapper + TryFrom<wgpu::Buffer> {
     }
 
     /// Download a single [`FixedSizeBufferWrapper::Pod`].
+    #[cfg(not(target_family = "wasm"))]
     fn download_single(
         &self,
         device: &wgpu::Device,
@@ -142,6 +144,23 @@ pub trait FixedSizeBufferWrapper: BufferWrapper + TryFrom<wgpu::Buffer> {
     ) -> impl Future<Output = Result<Self::Pod, DownloadBufferError>> + Send
     where
         Self: Send + Sync,
+        Self::Pod: bytemuck::NoUninit + bytemuck::AnyBitPattern,
+    {
+        async move {
+            let vec = self.download::<Self::Pod>(device, queue).await?;
+            Ok(vec.into_iter().next().expect("downloaded single element"))
+        }
+    }
+
+    /// Download a single [`FixedSizeBufferWrapper::Pod`] on the current WebAssembly thread.
+    #[cfg(target_family = "wasm")]
+    fn download_single(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+    ) -> impl Future<Output = Result<Self::Pod, DownloadBufferError>>
+    where
+        Self: wgpu::WasmNotSend,
         Self::Pod: bytemuck::NoUninit + bytemuck::AnyBitPattern,
     {
         async move {
