@@ -259,9 +259,8 @@ impl<G: GaussianPod> GaussiansBuffer<G> {
 }
 
 impl<G: GaussianPod> BufferWrapper for GaussiansBuffer<G> {
-    const DEFAULT_USAGES: wgpu::BufferUsages = wgpu::BufferUsages::from_bits_retain(
-        wgpu::BufferUsages::STORAGE.bits() | wgpu::BufferUsages::COPY_DST.bits(),
-    );
+    const DEFAULT_USAGES: wgpu::BufferUsages =
+        wgpu::BufferUsages::STORAGE.union(wgpu::BufferUsages::COPY_DST);
 
     fn buffer(&self) -> &wgpu::Buffer {
         &self.0
@@ -327,7 +326,7 @@ pub trait GaussianPod:
         Self::from(gaussian)
     }
 
-    /// Create the features for [`Wesl`](wesl::Wesl) compilation.
+    /// Create the features for [`wesl::Compiler`] compilation.
     ///
     /// You may want to use [`GaussianPod::wesl_features`] most of the time instead.
     fn features() -> [(&'static str, bool); 12] {
@@ -365,7 +364,7 @@ pub trait GaussianPod:
         })
     }
 
-    /// Create the features for [`Wesl`](wesl::Wesl) compilation as a [`wesl::Features`].
+    /// Create the [`wesl::Features`] for shader compilation.
     fn wesl_features() -> wesl::Features {
         wesl::Features {
             flags: Self::features()

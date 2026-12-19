@@ -10,7 +10,7 @@ use crate::{
     inline_wesl_pkg,
 };
 
-const TEST_PACKAGE: wesl::CodegenPkg = inline_wesl_pkg!(
+const TEST_PACKAGE: wesl::package::StaticPackage = inline_wesl_pkg!(
     use [&wgpu_3dgs_core::shader::PACKAGE],
 
     "test_gaussian":
@@ -134,7 +134,7 @@ fn dispatch_outputs<G: GaussianPod>(ctx: &TestContext, buffer: &GaussiansBuffer<
     let bundle = ComputeBundleBuilder::new()
         .bind_group_layout(&TEST_PACKAGE_BIND_GROUP_LAYOUT)
         .resolver({
-            let mut resolver = wesl::PkgResolver::new();
+            let mut resolver = wesl::resolver::PackageResolver::new();
             resolver.add_package(&TEST_PACKAGE);
             resolver.add_package(&wgpu_3dgs_core::shader::PACKAGE);
             resolver

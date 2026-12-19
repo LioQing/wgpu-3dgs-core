@@ -1,5 +1,6 @@
 use assert_matches::assert_matches;
 use pollster::FutureExt;
+use wesl::resolver::StandardResolver;
 use wgpu::util::DeviceExt;
 use wgpu_3dgs_core::{
     BufferWrapper, ComputeBundleBuildError, ComputeBundleBuilder, ComputeBundleCreateError,
@@ -15,7 +16,7 @@ fn test_compute_bundle_when_with_bind_group_should_run_correctly() {
     let workgroup_size = 1;
     let mut bundle = ComputeBundleBuilder::new()
         .bind_group_layout(&shader::ARRAY_MAP_ADD_BIND_GROUP_LAYOUT_DESCRIPTOR)
-        .resolver(wesl::StandardResolver::new(shader::SHADER_DIR))
+        .resolver(StandardResolver::new(shader::SHADER_DIR))
         .main_shader(shader::ARRAY_MAP_ADD_MODULE_PATH.parse().expect("parse"))
         .entry_point(shader::SHADER_ENTRY_POINT)
         .workgroup_size(workgroup_size)
@@ -93,7 +94,7 @@ fn test_compute_bundle_builder_build_when_workgroup_size_exceeds_device_limit_sh
 
     let result = ComputeBundleBuilder::new()
         .bind_group_layout(&shader::ARRAY_MAP_ADD_BIND_GROUP_LAYOUT_DESCRIPTOR)
-        .resolver(wesl::StandardResolver::new(shader::SHADER_DIR))
+        .resolver(StandardResolver::new(shader::SHADER_DIR))
         .main_shader(shader::ARRAY_MAP_ADD_MODULE_PATH.parse().expect("parse"))
         .entry_point(shader::SHADER_ENTRY_POINT)
         .workgroup_size(invalid_workgroup_size)
@@ -141,8 +142,8 @@ fn test_compute_bundle_when_all_options_and_without_bind_group_should_run_correc
             },
             ..Default::default()
         })
-        .resolver(wesl::StandardResolver::new(shader::SHADER_DIR))
-        .mangler(wesl::NoMangler)
+        .resolver(StandardResolver::new(shader::SHADER_DIR))
+        .mangler(wesl::ManglerKind::None)
         .main_shader(shader::ARRAY_MAP_ADD_MODULE_PATH.parse().expect("parse"))
         .entry_point(shader::SHADER_ENTRY_POINT)
         .workgroup_size(workgroup_size)
@@ -245,7 +246,7 @@ fn test_compute_bundle_builder_build_without_bind_groups_when_missing_bind_group
     let ctx = TestContext::new();
 
     let result = ComputeBundleBuilder::new()
-        .resolver(wesl::StandardResolver::new(shader::SHADER_DIR))
+        .resolver(StandardResolver::new(shader::SHADER_DIR))
         .main_shader(shader::ARRAY_MAP_ADD_MODULE_PATH.parse().expect("parse"))
         .entry_point(shader::SHADER_ENTRY_POINT)
         .build_without_bind_groups(&ctx.device);
@@ -274,7 +275,7 @@ fn test_compute_bundle_builder_build_without_bind_groups_when_missing_entry_poin
 
     let result = ComputeBundleBuilder::new()
         .bind_group_layout(&shader::ARRAY_MAP_ADD_BIND_GROUP_LAYOUT_DESCRIPTOR)
-        .resolver(wesl::StandardResolver::new(shader::SHADER_DIR))
+        .resolver(StandardResolver::new(shader::SHADER_DIR))
         .main_shader(shader::ARRAY_MAP_ADD_MODULE_PATH.parse().expect("parse"))
         .build_without_bind_groups(&ctx.device);
 
@@ -288,7 +289,7 @@ fn test_compute_bundle_builder_build_without_bind_groups_when_missing_main_shade
 
     let result = ComputeBundleBuilder::new()
         .bind_group_layout(&shader::ARRAY_MAP_ADD_BIND_GROUP_LAYOUT_DESCRIPTOR)
-        .resolver(wesl::StandardResolver::new(shader::SHADER_DIR))
+        .resolver(StandardResolver::new(shader::SHADER_DIR))
         .entry_point(shader::SHADER_ENTRY_POINT)
         .build_without_bind_groups(&ctx.device);
 
@@ -301,7 +302,7 @@ fn test_compute_bundle_builder_build_when_missing_bind_group_layout_should_retur
     let data = shader::given::array_map_add_data(&ctx.device);
 
     let result = ComputeBundleBuilder::new()
-        .resolver(wesl::StandardResolver::new(shader::SHADER_DIR))
+        .resolver(StandardResolver::new(shader::SHADER_DIR))
         .main_shader(shader::ARRAY_MAP_ADD_MODULE_PATH.parse().expect("parse"))
         .entry_point(shader::SHADER_ENTRY_POINT)
         .build(&ctx.device, [[data.as_entire_binding()]]);
@@ -330,7 +331,7 @@ fn test_compute_bundle_builder_build_when_missing_entry_point_should_return_erro
 
     let result = ComputeBundleBuilder::new()
         .bind_group_layout(&shader::ARRAY_MAP_ADD_BIND_GROUP_LAYOUT_DESCRIPTOR)
-        .resolver(wesl::StandardResolver::new(shader::SHADER_DIR))
+        .resolver(StandardResolver::new(shader::SHADER_DIR))
         .main_shader(shader::ARRAY_MAP_ADD_MODULE_PATH.parse().expect("parse"))
         .build(&ctx.device, [[data.as_entire_binding()]]);
 
@@ -344,7 +345,7 @@ fn test_compute_bundle_builder_build_when_missing_main_shader_should_return_erro
 
     let result = ComputeBundleBuilder::new()
         .bind_group_layout(&shader::ARRAY_MAP_ADD_BIND_GROUP_LAYOUT_DESCRIPTOR)
-        .resolver(wesl::StandardResolver::new(shader::SHADER_DIR))
+        .resolver(StandardResolver::new(shader::SHADER_DIR))
         .entry_point(shader::SHADER_ENTRY_POINT)
         .build(&ctx.device, [[data.as_entire_binding()]]);
 
@@ -358,7 +359,7 @@ fn test_compute_bundle_new_when_resource_count_mismatched_should_return_error() 
 
     let result = ComputeBundleBuilder::new()
         .bind_group_layout(&shader::ARRAY_MAP_ADD_BIND_GROUP_LAYOUT_DESCRIPTOR)
-        .resolver(wesl::StandardResolver::new(shader::SHADER_DIR))
+        .resolver(StandardResolver::new(shader::SHADER_DIR))
         .main_shader(shader::ARRAY_MAP_ADD_MODULE_PATH.parse().expect("parse"))
         .entry_point(shader::SHADER_ENTRY_POINT)
         .build(

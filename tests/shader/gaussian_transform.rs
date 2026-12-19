@@ -6,7 +6,7 @@ use wgpu_3dgs_core::{
 
 use crate::{common::TestContext, inline_wesl_pkg};
 
-const TEST_PACKAGE: wesl::CodegenPkg = inline_wesl_pkg!(
+const TEST_PACKAGE: wesl::package::StaticPackage = inline_wesl_pkg!(
     use [&wgpu_3dgs_core::shader::PACKAGE],
 
     "test_gaussian_transform":
@@ -107,7 +107,7 @@ fn test_gaussian_transform_wesl_functions_should_return_correct_values() {
     let bundle = ComputeBundleBuilder::new()
         .bind_group_layout(&TEST_PACKAGE_BIND_GROUP_LAYOUT)
         .resolver({
-            let mut resolver = wesl::PkgResolver::new();
+            let mut resolver = wesl::resolver::PackageResolver::new();
             resolver.add_package(&TEST_PACKAGE);
             resolver.add_package(&wgpu_3dgs_core::shader::PACKAGE);
             resolver

@@ -1,16 +1,16 @@
 // Compile-time storage degree. Exactly one degree feature must be enabled.
-@if(sh_degree_0) const gaussian_sh_degree = 0u;
-@if(sh_degree_1) const gaussian_sh_degree = 1u;
-@if(sh_degree_2) const gaussian_sh_degree = 2u;
-@if(sh_degree_3) const gaussian_sh_degree = 3u;
-@if(sh_degree_4) const gaussian_sh_degree = 4u;
+@if(sh_degree_0) public const gaussian_sh_degree = 0u;
+@if(sh_degree_1) public const gaussian_sh_degree = 1u;
+@if(sh_degree_2) public const gaussian_sh_degree = 2u;
+@if(sh_degree_3) public const gaussian_sh_degree = 3u;
+@if(sh_degree_4) public const gaussian_sh_degree = 4u;
 
-const gaussian_sh_count = (gaussian_sh_degree + 1u) * (gaussian_sh_degree + 1u) - 1u;
+public const gaussian_sh_count = (gaussian_sh_degree + 1u) * (gaussian_sh_degree + 1u) - 1u;
 
 // Gaussian buffer structure.
 //
 // Corresponds to `GaussianPod`.
-struct Gaussian {
+public struct Gaussian {
     pos: vec3<f32>,
     color: u32,
 
@@ -30,12 +30,12 @@ struct Gaussian {
 }
 
 // Unpack the color from `Gaussian.color`.
-fn gaussian_unpack_color(gaussian: Gaussian) -> vec4<f32> {
+public fn gaussian_unpack_color(gaussian: Gaussian) -> vec4<f32> {
     return unpack4x8unorm(gaussian.color);
 }
 
 // Unpack the SH coefficients from `Gaussian.sh`.
-@if(sh_single && !sh_degree_0) fn gaussian_unpack_sh(gaussian: Gaussian, sh_index: u32) -> vec3<f32> {
+@if(sh_single && !sh_degree_0) public fn gaussian_unpack_sh(gaussian: Gaussian, sh_index: u32) -> vec3<f32> {
     if sh_index >= gaussian_sh_count {
         return vec3<f32>(0.0);
     }
@@ -48,7 +48,7 @@ fn gaussian_unpack_color(gaussian: Gaussian) -> vec4<f32> {
 }
 
 // Unpack the SH coefficients from `Gaussian.sh`.
-@if(sh_half && !sh_degree_0) fn gaussian_unpack_sh(gaussian: Gaussian, sh_index: u32) -> vec3<f32> {
+@if(sh_half && !sh_degree_0) public fn gaussian_unpack_sh(gaussian: Gaussian, sh_index: u32) -> vec3<f32> {
     if sh_index >= gaussian_sh_count {
         return vec3<f32>(0.0);
     }
@@ -72,7 +72,7 @@ fn gaussian_unpack_color(gaussian: Gaussian) -> vec4<f32> {
 }
 
 // Unpack the SH coefficients from `Gaussian.sh`.
-@if(sh_norm8 && !sh_degree_0) fn gaussian_unpack_sh(gaussian: Gaussian, sh_index: u32) -> vec3<f32> {
+@if(sh_norm8 && !sh_degree_0) public fn gaussian_unpack_sh(gaussian: Gaussian, sh_index: u32) -> vec3<f32> {
     if sh_index >= gaussian_sh_count {
         return vec3<f32>(0.0);
     }
@@ -93,12 +93,12 @@ fn gaussian_unpack_color(gaussian: Gaussian) -> vec4<f32> {
 }
 
 // Unpack the SH coefficients from `Gaussian.sh`.
-@if(sh_degree_0) fn gaussian_unpack_sh(gaussian: Gaussian, sh_index: u32) -> vec3<f32> {
+@if(sh_degree_0) public fn gaussian_unpack_sh(gaussian: Gaussian, sh_index: u32) -> vec3<f32> {
     return vec3<f32>(0.0);
 }
 
 // Unpack the 3D covariance matrix from `Gaussian.cov3d`.
-@if(cov3d_rot_scale) fn gaussian_unpack_cov3d(gaussian: Gaussian) -> array<f32, 6> {
+@if(cov3d_rot_scale) public fn gaussian_unpack_cov3d(gaussian: Gaussian) -> array<f32, 6> {
     let rot = vec4<f32>(gaussian.cov3d[0], gaussian.cov3d[1], gaussian.cov3d[2], gaussian.cov3d[3]);
     let scale = vec3<f32>(gaussian.cov3d[4], gaussian.cov3d[5], gaussian.cov3d[6]);
 
@@ -150,12 +150,12 @@ fn gaussian_unpack_color(gaussian: Gaussian) -> vec4<f32> {
 }
 
 // Unpack the 3D covariance matrix from `Gaussian.cov3d`.
-@if(cov3d_single) fn gaussian_unpack_cov3d(gaussian: Gaussian) -> array<f32, 6> {
+@if(cov3d_single) public fn gaussian_unpack_cov3d(gaussian: Gaussian) -> array<f32, 6> {
     return gaussian.cov3d;
 }
 
 // Unpack the 3D covariance matrix from `Gaussian.cov3d`.
-@if(cov3d_half) fn gaussian_unpack_cov3d(gaussian: Gaussian) -> array<f32, 6> {
+@if(cov3d_half) public fn gaussian_unpack_cov3d(gaussian: Gaussian) -> array<f32, 6> {
     let x = unpack2x16float(gaussian.cov3d[0]);
     let y = unpack2x16float(gaussian.cov3d[1]);
     let z = unpack2x16float(gaussian.cov3d[2]);
@@ -170,6 +170,6 @@ fn gaussian_unpack_color(gaussian: Gaussian) -> vec4<f32> {
 }
 
 // Clamp the requested display degree to the available storage degree.
-fn gaussian_effective_sh_degree(requested_degree: u32) -> u32 {
+public fn gaussian_effective_sh_degree(requested_degree: u32) -> u32 {
     return min(requested_degree, gaussian_sh_degree);
 }

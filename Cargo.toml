@@ -1,13 +1,13 @@
 [package]
 name = "wgpu-3dgs-core"
-version = "0.8.0"
+version = "0.9.0"
 edition = "2024"
 authors = ["Lio Qing"]
 license = "MIT OR Apache-2.0"
 description = "A 3D Gaussian splatting library written in Rust using wgpu."
 readme = "README.md"
 include = [
-    "README.md",
+    "/README.md",
     "LICENSE-MIT",
     "LICENSE-APACHE",
     "CHANGELOG.md",
@@ -16,7 +16,6 @@ include = [
     "src/**/*",
 ]
 repository = "https://github.com/LioQing/wgpu-3dgs-core"
-homepage = "https://github.com/LioQing/wgpu-3dgs-core"
 keywords = ["gaussian-splatting", "wgpu", "graphics", "ply", "spz"]
 categories = ["graphics", "wasm"]
 
@@ -61,18 +60,18 @@ bytemuck = { version = "1.25", features = [
     "min_const_generics",
 ] }
 flate2 = "1.1"
-glam = { version = "0.33", features = ["bytemuck"] }
+glam = { version = "0.34", features = ["bytemuck"] }
 half = { version = "2.7", features = ["bytemuck"] }
-itertools = "0.15"
+itertools = "0.16"
 log = "0.4"
 oneshot = { version = "0.2", features = ["async", "std"] }
 paste = "1.0"
 ply-rs = "0.1"
 ruzstd = "0.9.1"
-structured-zstd = { version = "0.2.6", default-features = false, features = ["std"] }
+structured-zstd = { version = "0.5.0", default-features = false, features = ["std"] }
 thiserror = "2.0"
-wgpu = "30.0"
-wesl = "0.4"
+wgpu = "31.0"
+wesl = "0.6"
 
 [dev-dependencies]
 assert_matches = { version = "1.5" }
