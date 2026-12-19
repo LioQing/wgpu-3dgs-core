@@ -17,13 +17,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
       - name: Build
         run: cargo build --verbose --all-features
-      - name: Check WebAssembly
-        run: cargo check --locked --lib --target wasm32-unknown-unknown
 
   checks:
     runs-on: ubuntu-latest
@@ -33,8 +29,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
       - name: Format
         run: cargo fmt -- --check --verbose
       - name: Lint
         run: cargo clippy --all-targets -- -D warnings
+      - name: Lint WebAssembly
+        run: cargo clippy --locked --lib --target wasm32-unknown-unknown -- -D warnings
