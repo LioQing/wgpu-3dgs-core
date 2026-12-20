@@ -12,11 +12,18 @@ const TEST_PACKAGE: wesl::package::StaticPackage = inline_wesl_pkg!(
     "test_gaussian_transform":
     import wgpu_3dgs_core::gaussian_transform::{
         GaussianTransform,
+        gaussian_display_mode_splat,
+        gaussian_display_mode_ellipse,
+        gaussian_display_mode_point,
         gaussian_transform_display_mode,
         gaussian_transform_sh_deg,
         gaussian_transform_no_sh0,
         gaussian_transform_max_std_dev,
     };
+
+    const_assert gaussian_display_mode_splat == 0u;
+    const_assert gaussian_display_mode_ellipse == 1u;
+    const_assert gaussian_display_mode_point == 2u;
 
     struct Output {
         display_mode: u32,

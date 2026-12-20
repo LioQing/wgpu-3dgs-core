@@ -6,9 +6,9 @@ public struct GaussianTransform {
     flags: u32,
 }
 
-const gaussian_display_mode_splat = 0u;
-const gaussian_display_mode_ellipse = 1u;
-const gaussian_display_mode_point = 2u;
+public const gaussian_display_mode_splat = 0u;
+public const gaussian_display_mode_ellipse = 1u;
+public const gaussian_display_mode_point = 2u;
 
 // Get the display mode from `GaussianTransform.flags`.
 public fn gaussian_transform_display_mode(flags: u32) -> u32 {
