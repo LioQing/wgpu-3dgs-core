@@ -3,8 +3,9 @@ use std::io::BufRead;
 use crate::{
     AnyGaussian, Gaussian, GaussianShDegree, GaussiansFromIterError, InternalGaussians,
     IterGaussian, PlyGaussians, PlyGaussiansFromIterError, ReadIterGaussian, ShDegree,
-    ShDegreeMismatchError, SpzGaussianShDegree, SpzGaussians, SpzGaussiansFromGaussianSliceOptions,
-    SpzGaussiansFromGaussiansError, SpzGaussiansHeader, ToAnyGaussian, WriteIterGaussian,
+    ShDegreeMismatchError, SplatGaussians, SpzGaussianShDegree, SpzGaussians,
+    SpzGaussiansFromGaussianSliceOptions, SpzGaussiansFromGaussiansError, SpzGaussiansHeader,
+    ToAnyGaussian, WriteIterGaussian,
 };
 
 /// A discriminant representation of [`Gaussians`].
@@ -12,6 +13,7 @@ use crate::{
 pub enum GaussiansSource {
     Internal,
     Ply,
+    Splat,
     Spz,
 }
 
@@ -20,6 +22,7 @@ impl From<&Gaussians> for GaussiansSource {
         match value {
             Gaussians::Internal(_) => GaussiansSource::Internal,
             Gaussians::Ply(_) => GaussiansSource::Ply,
+            Gaussians::Splat(_) => GaussiansSource::Splat,
             Gaussians::Spz(_) => GaussiansSource::Spz,
         }
     }
@@ -35,6 +38,7 @@ impl From<&Gaussians> for GaussiansSource {
 pub enum Gaussians {
     Internal(InternalGaussians),
     Ply(PlyGaussians),
+    Splat(SplatGaussians),
     Spz(SpzGaussians),
 }
 
@@ -61,6 +65,16 @@ impl Gaussians {
             self.iter_gaussian().map(|g| g.to_ply()).collect(),
             self.sh_degree().get(),
         )
+    }
+
+    /// Encode degree-0 Gaussians as SPLAT, preserving existing packed records.
+    /// Use [`Gaussian::convert_sh_degree`] explicitly to discard higher bands.
+    pub fn into_splat(self) -> Result<SplatGaussians, ShDegreeMismatchError> {
+        if let Self::Splat(splat) = self {
+            return Ok(splat);
+        }
+        SplatGaussians::check_degree(self.sh_degree().get())?;
+        SplatGaussians::from_gaussians(self.iter_gaussian())
     }
 
     /// Convert a model to SPZ storage without changing its degree.
@@ -117,6 +131,9 @@ impl Gaussians {
         iter: impl Iterator<Item = T>,
         source: GaussiansSource,
     ) -> Result<Self, GaussiansFromIterError> {
+        if source == GaussiansSource::Splat {
+            return Ok(Gaussians::Splat(SplatGaussians::from_gaussians(iter)?));
+        }
         let mut iter = iter.map(|g| g.to_any_gaussian()).peekable();
         let degree = iter
             .peek()
@@ -152,6 +169,10 @@ impl Gaussians {
             )
             .map(Gaussians::Ply)
             .map_err(Into::into),
+            GaussiansSource::Splat => {
+                SplatGaussians::check_degree(degree.get())?;
+                Ok(Gaussians::Splat(SplatGaussians::from_gaussians(iter)?))
+            }
             GaussiansSource::Spz => {
                 let sh_degree = SpzGaussianShDegree::new(degree.get()).ok_or(
                     SpzGaussiansFromGaussiansError::UnsupportedShDegree {
@@ -182,6 +203,7 @@ impl Gaussians {
         match self {
             Gaussians::Internal(gaussians) => gaussians.len(),
             Gaussians::Ply(ply_gaussians) => ply_gaussians.len(),
+            Gaussians::Splat(splat_gaussians) => splat_gaussians.len(),
             Gaussians::Spz(spz_gaussians) => spz_gaussians.len(),
         }
     }
@@ -205,6 +227,7 @@ impl Gaussians {
                 let ply_gaussians = PlyGaussians::read_from_file(path)?;
                 Ok(Gaussians::Ply(ply_gaussians))
             }
+            GaussiansSource::Splat => SplatGaussians::read_from_file(path).map(Gaussians::Splat),
             GaussiansSource::Spz => {
                 let spz_gaussians = SpzGaussians::read_from_file(path)?;
                 Ok(Gaussians::Spz(spz_gaussians))
@@ -223,6 +246,7 @@ impl Gaussians {
                 let ply_gaussians = PlyGaussians::read_from(reader)?;
                 Ok(Gaussians::Ply(ply_gaussians))
             }
+            GaussiansSource::Splat => SplatGaussians::read_from(reader).map(Gaussians::Splat),
             GaussiansSource::Spz => {
                 let spz_gaussians = SpzGaussians::read_from(reader)?;
                 Ok(Gaussians::Spz(spz_gaussians))
@@ -238,6 +262,7 @@ impl Gaussians {
                 "cannot write Internal Gaussians to file",
             )),
             Gaussians::Ply(ply_gaussians) => ply_gaussians.write_to_file(path),
+            Gaussians::Splat(splat_gaussians) => splat_gaussians.write_to_file(path),
             Gaussians::Spz(spz_gaussians) => spz_gaussians.write_to_file(path),
         }
     }
@@ -250,6 +275,7 @@ impl Gaussians {
                 "cannot write Internal Gaussians to buffer",
             )),
             Gaussians::Ply(ply_gaussians) => ply_gaussians.write_to(writer),
+            Gaussians::Splat(splat_gaussians) => splat_gaussians.write_to(writer),
             Gaussians::Spz(spz_gaussians) => spz_gaussians.write_to(writer),
         }
     }
@@ -270,6 +296,12 @@ impl From<PlyGaussians> for Gaussians {
     }
 }
 
+impl From<SplatGaussians> for Gaussians {
+    fn from(value: SplatGaussians) -> Self {
+        Gaussians::Splat(value)
+    }
+}
+
 impl From<SpzGaussians> for Gaussians {
     fn from(value: SpzGaussians) -> Self {
         Gaussians::Spz(value)
@@ -283,6 +315,7 @@ impl IterGaussian for Gaussians {
         match self {
             Self::Internal(g) => g.sh_degree(),
             Self::Ply(g) => IterGaussian::sh_degree(g),
+            Self::Splat(g) => IterGaussian::sh_degree(g),
             Self::Spz(g) => IterGaussian::sh_degree(g),
         }
     }
@@ -291,6 +324,9 @@ impl IterGaussian for Gaussians {
         match self {
             Gaussians::Internal(gaussians) => GaussiansIter::Internal(gaussians.iter_gaussian()),
             Gaussians::Ply(ply_gaussians) => GaussiansIter::Ply(ply_gaussians.iter_gaussian()),
+            Gaussians::Splat(splat_gaussians) => {
+                GaussiansIter::Splat(splat_gaussians.iter_gaussian())
+            }
             Gaussians::Spz(spz_gaussians) => GaussiansIter::Spz(spz_gaussians.iter_gaussian()),
         }
     }
@@ -311,17 +347,20 @@ pub enum GaussiansIter<
     InternalIter: Iterator<Item = AnyGaussian>,
     PlyIter: Iterator<Item = AnyGaussian>,
     SpzIter: Iterator<Item = AnyGaussian>,
+    SplatIter: Iterator<Item = AnyGaussian> = std::iter::Empty<AnyGaussian>,
 > {
     Internal(InternalIter),
     Ply(PlyIter),
+    Splat(SplatIter),
     Spz(SpzIter),
 }
 
 impl<
     InternalIter: Iterator<Item = AnyGaussian>,
     PlyIter: Iterator<Item = AnyGaussian>,
+    SplatIter: Iterator<Item = AnyGaussian>,
     SpzIter: Iterator<Item = AnyGaussian>,
-> Iterator for GaussiansIter<InternalIter, PlyIter, SpzIter>
+> Iterator for GaussiansIter<InternalIter, PlyIter, SpzIter, SplatIter>
 {
     type Item = AnyGaussian;
 
@@ -329,6 +368,7 @@ impl<
         match self {
             GaussiansIter::Internal(iter) => iter.next(),
             GaussiansIter::Ply(iter) => iter.next(),
+            GaussiansIter::Splat(iter) => iter.next(),
             GaussiansIter::Spz(iter) => iter.next(),
         }
     }
@@ -337,6 +377,7 @@ impl<
         match self {
             GaussiansIter::Internal(iter) => iter.size_hint(),
             GaussiansIter::Ply(iter) => iter.size_hint(),
+            GaussiansIter::Splat(iter) => iter.size_hint(),
             GaussiansIter::Spz(iter) => iter.size_hint(),
         }
     }
@@ -345,7 +386,8 @@ impl<
 impl<
     InternalIter: ExactSizeIterator<Item = AnyGaussian>,
     PlyIter: ExactSizeIterator<Item = AnyGaussian>,
+    SplatIter: ExactSizeIterator<Item = AnyGaussian>,
     SpzIter: ExactSizeIterator<Item = AnyGaussian>,
-> ExactSizeIterator for GaussiansIter<InternalIter, PlyIter, SpzIter>
+> ExactSizeIterator for GaussiansIter<InternalIter, PlyIter, SpzIter, SplatIter>
 {
 }

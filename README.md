@@ -13,7 +13,7 @@ This is the backbone of [wgpu-3dgs-viewer](https://crates.io/crates/wgpu-3dgs-vi
 
 This library provides helper functions and abstractions for working with 3D Gaussian Splatting, including:
 
-- Loading and parsing PLY and SPZ files containing 3D Gaussian data.
+- Reading and writing PLY, SPZ, and SPLAT files containing 3D Gaussian data.
 - Configuring Gaussian structures for loading into GPU buffers.
 - Utilities for creating and managing GPU resources related to 3D Gaussian Splatting.
 - Compute pipeline abstractions for processing 3D Gaussian data on the GPU.
