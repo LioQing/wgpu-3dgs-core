@@ -33,10 +33,14 @@ fn main() {
     let badge_path = coverage_path.join("badge.json");
     let model_ply_path = examples_path.join("model.ply");
     let model_ply_path_str = model_ply_path.to_str().expect("model ply path");
+    let model_splat_path = examples_path.join("model.splat");
+    let model_splat_path_str = model_splat_path.to_str().expect("model splat path");
     let model_spz_path = examples_path.join("model.spz");
     let model_spz_path_str = model_spz_path.to_str().expect("model spz path");
     let output_ply_path = coverage_path.join("output.ply");
     let output_ply_path_str = output_ply_path.to_str().expect("output ply path");
+    let output_splat_path = coverage_path.join("output.splat");
+    let output_splat_path_str = output_splat_path.to_str().expect("output splat path");
     let output_spz_path = coverage_path.join("output.spz");
     let output_spz_path_str = output_spz_path.to_str().expect("output spz path");
 
@@ -52,6 +56,15 @@ fn main() {
 
     println!("Running 'stream-read-ply' example");
     cargo!("llvm-cov run --example stream-read-ply -- {model_ply_path_str} 2");
+
+    println!("Running 'write-splat' example");
+    cargo!("llvm-cov run --example write-splat -- {output_splat_path_str}");
+
+    println!("Running 'read-splat' example");
+    cargo!("llvm-cov run --example read-splat -- {model_splat_path_str}");
+
+    println!("Running 'stream-read-splat' example");
+    cargo!("llvm-cov run --example stream-read-splat -- {model_splat_path_str} 2");
 
     println!("Running 'write-spz' example");
     cargo!("llvm-cov run --example write-spz -- {output_spz_path_str}");

@@ -39,6 +39,21 @@ path = "examples/stream_read_ply.rs"
 doc-scrape-examples = true
 
 [[example]]
+name = "write-splat"
+path = "examples/write_splat.rs"
+doc-scrape-examples = true
+
+[[example]]
+name = "read-splat"
+path = "examples/read_splat.rs"
+doc-scrape-examples = true
+
+[[example]]
+name = "stream-read-splat"
+path = "examples/stream_read_splat.rs"
+doc-scrape-examples = true
+
+[[example]]
 name = "write-spz"
 path = "examples/write_spz.rs"
 doc-scrape-examples = true
