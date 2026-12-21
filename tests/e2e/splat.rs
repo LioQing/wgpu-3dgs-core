@@ -11,14 +11,14 @@ use wgpu_3dgs_core::{
 };
 
 const RECORD: [u8; 32] = [
-    0, 0, 128, 63, 0, 0, 0, 192, 0, 0, 64, 64, // position
-    0, 0, 0, 63, 0, 0, 128, 62, 0, 0, 0, 64, // scale
+    0, 0, 128, 63, 0, 0, 0, 192, 0, 0, 64, 64, // position (1, -2, 3)
+    0, 0, 0, 63, 0, 0, 128, 62, 0, 0, 0, 64, // scale (0.5, 0.25, 2)
     0, 64, 255, 128, // RGBA
-    192, 64, 192, 64, // WXYZ
+    192, 64, 192, 64, // WXYZ (0.5, -0.5, 0.5, -0.5)
 ];
 
 #[test]
-fn test_splat_record_and_conversions() {
+fn test_splat_record_should_round_trip_as_degree_zero() {
     let model = Gaussians::read_from(&mut RECORD.as_slice(), GaussiansSource::Splat).unwrap();
     assert_eq!(model.source(), GaussiansSource::Splat);
     assert_eq!(model.sh_degree().get(), 0);
@@ -53,18 +53,18 @@ fn test_splat_record_and_conversions() {
 }
 
 #[test]
-fn test_splat_stream_and_unknown_total() {
+fn test_splat_stream_should_report_total_only_after_eof() {
     let stream = GaussiansStream::new(
         BufReader::with_capacity(3, RECORD.as_slice()),
         GaussiansSource::Splat,
     )
     .unwrap();
     let mut typed = stream.into_typed::<ShDegree0>().unwrap();
-    assert_eq!(typed.total_gaussians(), 0);
+    assert_eq!(typed.total_gaussians(), usize::MAX);
     let g = typed.next().unwrap().unwrap();
     assert_eq!(typed.progress().completed_units, 1);
     assert!(!typed.progress().done);
-    assert_eq!(typed.total_gaussians(), 0);
+    assert_eq!(typed.total_gaussians(), usize::MAX);
     assert!(typed.next().is_none());
     assert!(typed.progress().done);
     assert_eq!(typed.total_gaussians(), 1);
@@ -74,7 +74,7 @@ fn test_splat_stream_and_unknown_total() {
 }
 
 #[test]
-fn test_splat_batch_round_trip_preserves_packed_bytes() {
+fn test_splat_batch_round_trip_should_preserve_packed_bytes() {
     let mut bytes = RECORD.repeat(2);
     bytes[60..].fill(128);
     let mut reader = GaussiansBatchReader::new(bytes.as_slice(), GaussiansSource::Splat).unwrap();
@@ -99,10 +99,14 @@ fn test_splat_batch_round_trip_preserves_packed_bytes() {
 }
 
 #[test]
-fn test_splat_empty_and_truncated_input() {
+fn test_splat_read_when_input_is_empty_should_return_empty_model() {
     let empty = SplatGaussians::read_from(&mut &[][..]).unwrap();
     assert!(empty.is_empty());
     assert_eq!(empty.sh_degree().get(), 0);
+}
+
+#[test]
+fn test_splat_read_when_record_is_truncated_should_return_unexpected_eof() {
     for len in 1..32 {
         let bytes = &RECORD.repeat(2)[..32 + len];
         assert_eq!(

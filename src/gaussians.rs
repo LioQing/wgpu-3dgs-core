@@ -132,7 +132,7 @@ impl Gaussians {
         source: GaussiansSource,
     ) -> Result<Self, GaussiansFromIterError> {
         if source == GaussiansSource::Splat {
-            return Ok(Self::Splat(SplatGaussians::from_gaussians(iter)?));
+            return Ok(Gaussians::Splat(SplatGaussians::from_gaussians(iter)?));
         }
         let mut iter = iter.map(|g| g.to_any_gaussian()).peekable();
         let degree = iter
@@ -171,7 +171,7 @@ impl Gaussians {
             .map_err(Into::into),
             GaussiansSource::Splat => {
                 SplatGaussians::check_degree(degree.get())?;
-                Ok(Self::Splat(SplatGaussians::from_gaussians(iter)?))
+                Ok(Gaussians::Splat(SplatGaussians::from_gaussians(iter)?))
             }
             GaussiansSource::Spz => {
                 let sh_degree = SpzGaussianShDegree::new(degree.get()).ok_or(
@@ -227,7 +227,7 @@ impl Gaussians {
                 let ply_gaussians = PlyGaussians::read_from_file(path)?;
                 Ok(Gaussians::Ply(ply_gaussians))
             }
-            GaussiansSource::Splat => SplatGaussians::read_from_file(path).map(Self::Splat),
+            GaussiansSource::Splat => SplatGaussians::read_from_file(path).map(Gaussians::Splat),
             GaussiansSource::Spz => {
                 let spz_gaussians = SpzGaussians::read_from_file(path)?;
                 Ok(Gaussians::Spz(spz_gaussians))
@@ -246,7 +246,7 @@ impl Gaussians {
                 let ply_gaussians = PlyGaussians::read_from(reader)?;
                 Ok(Gaussians::Ply(ply_gaussians))
             }
-            GaussiansSource::Splat => SplatGaussians::read_from(reader).map(Self::Splat),
+            GaussiansSource::Splat => SplatGaussians::read_from(reader).map(Gaussians::Splat),
             GaussiansSource::Spz => {
                 let spz_gaussians = SpzGaussians::read_from(reader)?;
                 Ok(Gaussians::Spz(spz_gaussians))

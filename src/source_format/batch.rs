@@ -12,13 +12,13 @@ pub struct BatchProgress {
     /// Entries processed in the current phase.
     pub completed_in_phase: usize,
 
-    /// Entries in the current phase. SPLAT reads report zero until EOF.
+    /// Entries in the current phase. SPLAT reads report [`usize::MAX`] until EOF.
     pub total_in_phase: usize,
 
     /// Entries processed in all phases so far.
     pub completed_units: usize,
 
-    /// Entries in all phases. SPLAT reads report zero until EOF.
+    /// Entries in all phases. SPLAT reads report [`usize::MAX`] until EOF.
     pub total_units: usize,
 
     /// Whether the operation has processed all records and can be finished.
@@ -71,8 +71,8 @@ pub trait GaussianStream: Iterator<Item = io::Result<Self::Gaussian>> {
     /// A single Gaussian in the original source format.
     type Gaussian;
 
-    /// Total Gaussian count. Headerless SPLAT reads report zero until EOF.
-    /// Use [`BatchProgress::done`] to distinguish unknown totals from empty input.
+    /// Total Gaussian count. Headerless SPLAT reads report [`usize::MAX`] until EOF.
+    /// Avoid using this value for preallocation while the count is unknown.
     fn total_gaussians(&self) -> usize;
 
     /// Inspect progress without reading more data.

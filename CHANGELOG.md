@@ -6,6 +6,7 @@ Please also check out the [`wgpu-3dgs-viewer` changelog](https://github.com/LioQ
 
 ### Added
 
+- 📦 Add SPLAT support for whole-model and batch reads and writes, streaming reads, and conversion to and from SH degree 0 Gaussians. [#53](https://github.com/LioQing/wgpu-3dgs-core/pull/53)
 - 📦 Add SPZ v4 support for whole-model and batch reading/writing, with ZSTD compression and SH degrees 0 to 4. [#50](https://github.com/LioQing/wgpu-3dgs-core/pull/50)
 - 🔢 Add native and GPU support for SH degrees 0 to 4. [#45](https://github.com/LioQing/wgpu-3dgs-core/pull/45)
 - 🔄 Add `InternalGaussians::from_gaussians` and `PlyGaussians::from_gaussians` for inferred-degree conversion, and `convert_sh_degree` for truncation or zero-extension. [#45](https://github.com/LioQing/wgpu-3dgs-core/pull/45)
@@ -32,6 +33,7 @@ Please also check out the [`wgpu-3dgs-viewer` changelog](https://github.com/LioQ
 
 ### Breaking Changes
 
+- Add `Splat` variants to `GaussiansSource`, `Gaussians`, and `GaussiansIter`. Exhaustive matches must handle `Splat`. [#53](https://github.com/LioQing/wgpu-3dgs-core/pull/53)
 - Shader packages now use `StaticPackage`, and `ComputeBundleBuilder::mangler` takes `ManglerKind`. [#51](https://github.com/LioQing/wgpu-3dgs-core/pull/51)
 - Default new SPZ models to version 4, including inferred-degree constructors and source conversions, provide explicit options to use legacy versions. [#50](https://github.com/LioQing/wgpu-3dgs-core/pull/50)
 - Add `Four` variants to the SPZ SH field enums. Exhaustive downstream matches must handle degree 4. [#50](https://github.com/LioQing/wgpu-3dgs-core/pull/50)

@@ -8,7 +8,7 @@ use glam::{Quat, Vec3, Vec4};
 use crate::{
     AnyGaussian, BatchProgress, BatchRead, BatchWrite, Gaussian, GaussianShDegree, GaussianStream,
     IterGaussian, ReadIterGaussian, ShDegree, ShDegreeMismatchError, ToAnyGaussian,
-    WriteIterGaussian,
+    WriteIterGaussian, source_format,
 };
 
 /// A 32-byte record in the [SPLAT format](https://github.com/antimatter15/splat/blob/main/convert.py).
@@ -170,17 +170,6 @@ impl WriteIterGaussian for SplatGaussians {
     }
 }
 
-fn progress(completed: usize, total: Option<usize>) -> BatchProgress {
-    BatchProgress {
-        phase: "splat",
-        completed_in_phase: completed,
-        total_in_phase: total.unwrap_or(0),
-        completed_units: completed,
-        total_units: total.unwrap_or(0),
-        done: total == Some(completed),
-    }
-}
-
 /// Streams records without reading ahead. A final call after the last record detects EOF.
 pub struct SplatGaussianStream<R: BufRead> {
     reader: R,
@@ -200,13 +189,8 @@ impl<R: BufRead> SplatGaussianStream<R> {
     }
 
     fn read_record(&mut self) -> io::Result<Option<SplatGaussian>> {
-        loop {
-            match self.reader.fill_buf() {
-                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-                Ok([]) => return Ok(None),
-                Ok(_) => break,
-                Err(e) => return Err(e),
-            }
+        if self.reader.fill_buf()?.is_empty() {
+            return Ok(None);
         }
         let mut record = <SplatGaussian as bytemuck::Zeroable>::zeroed();
         self.reader
@@ -243,11 +227,18 @@ impl<R: BufRead> GaussianStream for SplatGaussianStream<R> {
     type Gaussian = SplatGaussian;
 
     fn total_gaussians(&self) -> usize {
-        self.progress().total_units
+        if self.done { self.read } else { usize::MAX }
     }
 
     fn progress(&self) -> BatchProgress {
-        progress(self.read, self.done.then_some(self.read))
+        BatchProgress {
+            phase: "splat",
+            completed_in_phase: self.read,
+            total_in_phase: self.total_gaussians(),
+            completed_units: self.read,
+            total_units: self.total_gaussians(),
+            done: self.done,
+        }
     }
 }
 
@@ -281,7 +272,7 @@ impl<R: BufRead> BatchRead for SplatBatchReader<R> {
 
     fn finish(self) -> io::Result<Self::Model> {
         if !self.progress().done {
-            return Err(super::batch::incomplete());
+            return Err(source_format::batch::incomplete());
         }
         Ok(self.model)
     }
@@ -308,7 +299,14 @@ impl<W: Write> BatchWrite for SplatBatchWriter<'_, W> {
     type Writer = W;
 
     fn progress(&self) -> BatchProgress {
-        progress(self.written, Some(self.model.len()))
+        BatchProgress {
+            phase: "splat",
+            completed_in_phase: self.written,
+            total_in_phase: self.model.len(),
+            completed_units: self.written,
+            total_units: self.model.len(),
+            done: self.written == self.model.len(),
+        }
     }
 
     fn step(&mut self, max_items: NonZeroUsize) -> io::Result<BatchProgress> {
@@ -325,7 +323,7 @@ impl<W: Write> BatchWrite for SplatBatchWriter<'_, W> {
 
     fn finish(mut self) -> io::Result<W> {
         if !self.progress().done {
-            return Err(super::batch::incomplete());
+            return Err(source_format::batch::incomplete());
         }
         self.writer.flush()?;
         Ok(self.writer)
