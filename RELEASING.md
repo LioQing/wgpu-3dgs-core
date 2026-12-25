@@ -27,6 +27,6 @@ git push origin vX.X.X
 
 The [Release workflow](.github/workflows/release.yml) runs on pushes matching `v*`. It looks for a `vMAJOR.MINOR.PATCH` tag on the commit.
 
-The workflow checks the full version in `Cargo.toml` and `CHANGELOG.md` and the major.minor row in `README.md`. It then authenticates through the `release` environment using crates.io trusted publishing and runs `cargo publish`.
+The workflow checks the full version in `Cargo.toml` and `CHANGELOG.md`. It then authenticates through the `release` environment using crates.io trusted publishing and runs `cargo publish`.
 
 Check the [workflow run](https://github.com/LioQing/wgpu-3dgs-core/actions/workflows/release.yml) and confirm the version appears on [crates.io](https://crates.io/crates/wgpu-3dgs-core).
